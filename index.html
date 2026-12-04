@@ -70,6 +70,9 @@
   .card .m { display: flex; gap: 10px; align-items: center; margin-top: 5px; font-size: 12px; color: var(--mute); }
   .src { color: var(--src); font-weight: 600; }
   .card .id { margin-left: auto; font: 11px ui-monospace, Consolas, monospace; }
+  .card .open { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -4px -6px -4px 0; border-radius: 6px;
+                color: var(--mute); text-decoration: none; font-size: 14px; }
+  .card .open:hover { background: var(--accent-soft); color: var(--accent); }
   .empty { color: var(--mute); text-align: center; padding: 60px 20px; }
 
   /* ---------- Reader ---------- */
@@ -88,6 +91,9 @@
   .tag:hover { background: var(--accent); color: #fff; }
   .sapo { font: 600 17.5px/1.6 "Noto Serif", Cambria, "Times New Roman", serif; color: var(--ink); border-left: 3px solid var(--accent); padding: 2px 0 2px 16px; margin: 0 0 22px; }
   .body p { font: 17px/1.75 "Noto Serif", Cambria, "Times New Roman", serif; color: #2b2824; margin: 0 0 16px; }
+  .srcline { display: flex; gap: 8px; align-items: center; margin: -8px 0 18px; font-size: 13px; color: var(--mute); min-width: 0; }
+  .srcline a { color: var(--accent); text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srcline a:hover { text-decoration: underline; }
   .foot { margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--line2); display: flex; gap: 10px; align-items: center; color: var(--mute); font-size: 13px; }
   .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
   .foot a:hover { text-decoration: underline; }
@@ -193,7 +199,8 @@ function renderList() {
     ? '<div class="listhead">' + current.length + ' kết quả</div>' + current.map((r) =>
       '<div class="card' + (r.ID === state.active ? ' active' : '') + '" data-id="' + esc(r.ID) + '" style="--src:' + srcVar(r.Nguon) + '">' +
       '<div class="t">' + highlight(r.TieuDe) + '</div>' +
-      '<div class="m"><span class="src">' + esc(r.Nguon) + '</span><span>' + fmtDate(r.Ngay) + '</span><span class="id">' + esc(r.ID) + '</span></div></div>').join('')
+      '<div class="m"><span class="src">' + esc(r.Nguon) + '</span><span>' + fmtDate(r.Ngay) + '</span><span class="id">' + esc(r.ID) + '</span>' +
+      '<a class="open" href="' + esc(r.URL) + '" target="_blank" rel="noopener" title="Mở bài gốc">↗</a></div></div>').join('')
     : '<div class="empty">Không có bài nào khớp bộ lọc.</div>';
 }
 const fmtDate = (d) => { const [y, m, day] = d.split('-'); return day + '/' + m + '/' + y; };
@@ -216,6 +223,7 @@ function show(id, scroll = true) {
     '<button class="iconbtn" data-act="prev"' + (idx <= 0 ? ' disabled' : '') + '>← Trước</button>' +
     '<button class="iconbtn" data-act="next"' + (idx >= current.length - 1 ? ' disabled' : '') + '>Sau →</button></div>' +
     '<h2>' + highlight(r.TieuDe) + '</h2>' +
+    '<div class="srcline">Nguồn: <a href="' + esc(r.URL) + '" target="_blank" rel="noopener" title="' + esc(r.URL) + '">' + esc(r.URL.replace(/^https?:\/\//, '')) + ' ↗</a></div>' +
     (r.Tags.length ? '<div class="tags">' + r.Tags.map((t) => '<button class="tag" data-q="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>' : '') +
     '<p class="sapo">' + highlight(sapo) + '</p>' +
     '<div class="body">' + body.map((p) => '<p>' + highlight(p) + '</p>').join('') + '</div>' +
@@ -235,6 +243,7 @@ $('#q').addEventListener('input', (e) => { state.q = fold(e.target.value.trim())
 $('#sort').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
 $('#reset').onclick = () => { state.srcs.clear(); state.years.clear(); $('#sort').value = state.sort = 'date-desc'; setQuery(''); };
 document.addEventListener('click', (e) => {
+  if (e.target.closest('a')) return;
   const t = e.target.closest('[data-src],[data-year],[data-q],[data-id],[data-act]');
   if (!t) return;
   if (t.dataset.src) { const s = t.dataset.src; state.srcs.has(s) ? state.srcs.delete(s) : state.srcs.add(s); render(); }
